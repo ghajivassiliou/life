@@ -97,11 +97,12 @@ class _StateCalculator:
         return alive_neighbours == 3
 
 
+@dataclasses.dataclass(frozen=True, slots=True)
 class Tick:
     pass
 
 
-@dataclasses.dataclass
+@dataclasses.dataclass(frozen=True, slots=True)
 class ToggleCell:
     coordinates: Coordinates
 
