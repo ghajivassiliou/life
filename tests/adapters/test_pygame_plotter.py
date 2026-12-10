@@ -23,5 +23,12 @@ class TestPlotter:
         builder.with_canvas(canvas)
         return builder.build()
 
-    def test_plot(self, plotter, game_state):
+    def test_plot_erases_dead_cells(self, plotter, game_state, canvas):
         plotter.plot(game_state)
+        expected = [mock.call(10, 0, 10), mock.call(0, 10, 10), mock.call(10, 10, 10)]
+        canvas.erase_square.assert_has_calls(expected, any_order=True)
+        assert canvas.erase_square.call_count == len(expected)
+
+    def test_plot_adds_live_cells(self, plotter, game_state, canvas):
+        plotter.plot(game_state)
+        canvas.add_square.assert_called_once_with(0, 0, 10)
