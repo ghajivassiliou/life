@@ -66,12 +66,32 @@ class Plotter:
             self._canvas.erase_square(square_x, square_y, self._grid_spacing)
 
 
-def build_plotter(dimensions: tuple[int, int], grid_spacing: int) -> Plotter:
-    width = dimensions[0] * grid_spacing
-    height = dimensions[1] * grid_spacing
-    cv = _Canvas(width, height)
-    cv.make()
-    return Plotter(cv, grid_spacing)
+class PlotterBuilder:
+    def __init__(self):
+        self._canvas = None
+
+    def build(self) -> Plotter:
+        return Plotter(self.canvas, self._grid_spacing)
+
+    def with_grid_spacing(self, grid_spacing: int):
+        self._grid_spacing = grid_spacing
+
+    def with_dimenstions(self, dimensions: tuple[int, int]):
+        self._dimensions = dimensions
+
+    def with_canvas(self, canvas: _Canvas):
+        self._canvas = canvas
+
+    @property
+    def canvas(self) -> _Canvas:
+        if self._canvas:
+            return self._canvas
+        else:
+            width = self._dimensions[0] * self._grid_spacing
+            height = self._dimensions[1] * self._grid_spacing
+            cv = _Canvas(width, height)
+            cv.make()
+            return cv
 
 
 if __name__ == "__main__":
