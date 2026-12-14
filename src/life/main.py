@@ -78,7 +78,7 @@ def main():
     for command in controller.get():
         use_case.handle(command)
         updated_grid = use_case.get_state()
-        plotter.plot(updated_grid)
+        plotter.present(updated_grid)
 
     pygame.quit()
 

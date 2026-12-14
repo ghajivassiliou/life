@@ -1,8 +1,18 @@
+from collections.abc import Iterable
+from typing import NamedTuple
+
 import pygame
 
 from life.core import game
 
 Colour = tuple[int, int, int]
+
+
+class SquareSpec(NamedTuple):
+    x: int
+    y: int
+    a: int
+    visible: bool
 
 
 class _Canvas:
@@ -25,19 +35,25 @@ class _Canvas:
         self._screen = pygame.display.set_mode((self._width, self._height))
         self._screen.fill(self._background)
 
-    def add_square(self, x: int, y: int, a: int = 20):
-        self._draw_square(x, y, a, self._rect_colour)
+    def render(self, model: Iterable[SquareSpec]):
+        for spec in model:
+            self.draw_square(spec)
 
-    def erase_square(self, x: int, y: int, a: int = 20):
-        self._draw_square(x, y, a, self._background)
+    def draw_square(self, square_spec: SquareSpec):
+        colour = self._rect_colour if square_spec.visible else self._background
+        self._draw_square(square_spec, colour)
 
-    def _draw_square(self, x: int, y: int, a: int, colour: Colour):
+    def _draw_square(self, square_spec: SquareSpec, colour: Colour):
         transformed_y = (
-            self._height - y - a
+            self._height - square_spec.y - square_spec.a
         )  # so that origin is on the bottom left of the screen and
         #  the square coordinates point to the bottom left of the square
         assert self._screen is not None, "Screen cannot be None at this stage"
-        pygame.draw.rect(self._screen, colour, [x, transformed_y, a, a])
+        pygame.draw.rect(
+            self._screen,
+            colour,
+            [square_spec.x, transformed_y, square_spec.a, square_spec.a],
+        )
 
     def update(self):
         pygame.display.flip()
@@ -48,22 +64,24 @@ class Plotter:
         self._grid_spacing = grid_spacing
         self._canvas = canvas
 
-    def plot(self, grid: game.GameState):
+    def present(self, grid: game.GameState) -> list[SquareSpec]:
         width, height = grid.dimensions
-        for x in range(width):
-            for y in range(height):
-                coordinates = game.Coordinates(x, y)
-                alive = coordinates in grid.positive_coordinates
-                self._plot_cell(coordinates, alive)
+        specs = [
+            self._convert_to_spec(x, y, grid)
+            for x in range(width)
+            for y in range(height)
+        ]
+        self._canvas.render(specs)
         self._canvas.update()
+        return specs
 
-    def _plot_cell(self, coordinates: game.Coordinates, alive: bool):
+    def _convert_to_spec(self, x, y, grid) -> SquareSpec:
+        coordinates = game.Coordinates(x, y)
+        alive = coordinates in grid.positive_coordinates
         square_x = coordinates.x * self._grid_spacing
         square_y = coordinates.y * self._grid_spacing
-        if alive:
-            self._canvas.add_square(square_x, square_y, self._grid_spacing)
-        else:
-            self._canvas.erase_square(square_x, square_y, self._grid_spacing)
+        square_spec = SquareSpec(square_x, square_y, self._grid_spacing, alive)
+        return square_spec
 
 
 class PlotterBuilder:
@@ -106,7 +124,7 @@ if __name__ == "__main__":
     def _draw_n_squares(n):
         a = 20
         for i in range(n):
-            cv.add_square(i * a, i * a, a)
+            cv.draw_square(SquareSpec(i * a, i * a, a, True))
 
     total_x = 800
     total_y = 400
