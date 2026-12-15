@@ -19,18 +19,33 @@ class View(Protocol):
     def render(self, model: Iterable[SquareSpec]) -> None: ...
 
 
-class _PygameView:
-    __slots__ = ("_background", "_height", "_rect_colour", "_screen", "_width")
+class CoordinateTranformer:
+    """
+    Tranforms a squares coordinates to match pygame's
+    coordinate system
+    """
 
+    def __init__(self, height: int):
+        self._height = height
+
+    def transform(self, x, y, a) -> tuple[int, int]:
+        transformed_y = (
+            self._height - y - a
+        )  # so that origin is on the bottom left of the screen and
+        #  the square coordinates point to the bottom left of the square
+        return x, transformed_y
+
+
+class _PygameView:
     def __init__(
         self,
         screen: pygame.Surface,
-        height: int,
+        coordinate_transformer: CoordinateTranformer,
         background_colour: Colour = (0, 0, 0),
         rect_colour: Colour = (200, 100, 100),
     ):
         self._screen = screen
-        self._height = height
+        self._coordinate_transformer = coordinate_transformer
         self._background = background_colour
         self._rect_colour = rect_colour
 
@@ -41,14 +56,13 @@ class _PygameView:
 
     def _draw_square(self, square_spec: SquareSpec):
         colour = self._rect_colour if square_spec.visible else self._background
-        transformed_y = (
-            self._height - square_spec.y - square_spec.a
-        )  # so that origin is on the bottom left of the screen and
-        #  the square coordinates point to the bottom left of the square
+        x, y = self._coordinate_transformer.transform(
+            square_spec.x, square_spec.y, square_spec.a
+        )
         pygame.draw.rect(
             self._screen,
             colour,
-            [square_spec.x, transformed_y, square_spec.a, square_spec.a],
+            [x, y, square_spec.a, square_spec.a],
         )
 
 
@@ -100,7 +114,8 @@ class PresenterBuilder:
             width = self._dimensions[0] * self._grid_spacing
             height = self._dimensions[1] * self._grid_spacing
             screen = pygame.display.set_mode((width, height))
-            cv = _PygameView(screen, height)
+            transformer = CoordinateTranformer(height)
+            cv = _PygameView(screen, transformer)
             return cv
 
 
@@ -122,7 +137,7 @@ if __name__ == "__main__":
     total_y = 400
     specs = _build_specs(n=15)
     screen = pygame.display.set_mode((total_x, total_y))
-    cv = _PygameView(screen, total_y)
+    cv = _PygameView(screen, CoordinateTranformer(total_y))
     cv.render(specs)
 
     _hang_until_quit_event()
