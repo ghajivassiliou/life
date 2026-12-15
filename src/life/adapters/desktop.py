@@ -24,8 +24,8 @@ class _PygameView:
 
     def __init__(
         self,
-        screen,
-        height,
+        screen: pygame.Surface,
+        height: int,
         background_colour: Colour = (0, 0, 0),
         rect_colour: Colour = (200, 100, 100),
     ):
@@ -67,7 +67,7 @@ class Presenter:
         self._view.render(specs)
         return specs
 
-    def _convert_to_spec(self, x, y, grid) -> SquareSpec:
+    def _convert_to_spec(self, x: int, y: int, grid: game.GameState) -> SquareSpec:
         coordinates = game.Coordinates(x, y)
         alive = coordinates in grid.positive_coordinates
         square_x = coordinates.x * self._grid_spacing

@@ -50,7 +50,7 @@ class Grid:
                 yield result
 
     @property
-    def dimensions(self):
+    def dimensions(self) -> tuple[int, int]:
         return self._dimensions
 
     def __eq__(self, other):
