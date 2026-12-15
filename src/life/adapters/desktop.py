@@ -21,14 +21,14 @@ class View(Protocol):
 
 class CoordinateTranformer:
     """
-    Tranforms a squares coordinates to match pygame's
-    coordinate system
+    Tranforms a square's coordinates between world space
+    (cartesian) to screen space.
     """
 
     def __init__(self, height: int):
         self._height = height
 
-    def transform(self, x, y, a) -> tuple[int, int]:
+    def to_screen(self, x, y, a) -> tuple[int, int]:
         transformed_y = (
             self._height - y - a
         )  # so that origin is on the bottom left of the screen and
@@ -56,7 +56,7 @@ class _PygameView:
 
     def _draw_square(self, square_spec: SquareSpec):
         colour = self._rect_colour if square_spec.visible else self._background
-        x, y = self._coordinate_transformer.transform(
+        x, y = self._coordinate_transformer.to_screen(
             square_spec.x, square_spec.y, square_spec.a
         )
         pygame.draw.rect(
@@ -117,28 +117,3 @@ class PresenterBuilder:
             transformer = CoordinateTranformer(height)
             cv = _PygameView(screen, transformer)
             return cv
-
-
-if __name__ == "__main__":
-
-    def _hang_until_quit_event():
-        running = True
-        while running:
-            for event in pygame.event.get():
-                if event.type == pygame.QUIT:
-                    running = False
-
-    def _build_specs(n):
-        a = 20
-        specs = [SquareSpec(i * a, i * a, a, True) for i in range(n)]
-        return specs
-
-    total_x = 800
-    total_y = 400
-    specs = _build_specs(n=15)
-    screen = pygame.display.set_mode((total_x, total_y))
-    cv = _PygameView(screen, CoordinateTranformer(total_y))
-    cv.render(specs)
-
-    _hang_until_quit_event()
-    pygame.quit()
