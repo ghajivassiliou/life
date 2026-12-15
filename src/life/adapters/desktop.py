@@ -35,6 +35,10 @@ class CoordinateTranformer:
         #  the square coordinates point to the bottom left of the square
         return x, transformed_y
 
+    def to_world(self, x, y, a) -> tuple[int, int]:
+        transformed_y = self._height - y - a
+        return x, transformed_y
+
 
 class _PygameView:
     def __init__(

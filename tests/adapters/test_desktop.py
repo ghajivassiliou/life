@@ -34,3 +34,14 @@ class TestPresenter:
         ]
         assert sorted(view_model) == sorted(expected)
         view.render.assert_called_with(view_model)
+
+
+class TestCoordinateTranformer:
+    def test(self):
+        transformer = desktop.CoordinateTranformer(20)
+        side = 5
+        world = (3, 3)
+        screen = (3, 12)
+
+        assert transformer.to_screen(*world, side) == screen
+        assert transformer.to_world(*screen, side) == world
