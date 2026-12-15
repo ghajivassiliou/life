@@ -1,5 +1,5 @@
 from collections.abc import Iterable
-from typing import NamedTuple
+from typing import NamedTuple, Protocol
 
 import pygame
 
@@ -15,7 +15,11 @@ class SquareSpec(NamedTuple):
     visible: bool
 
 
-class _Canvas:
+class View(Protocol):
+    def render(self, model: Iterable[SquareSpec]) -> None: ...
+
+
+class _PygameView:
     __slots__ = ("_background", "_height", "_rect_colour", "_screen", "_width")
 
     def __init__(
@@ -48,10 +52,10 @@ class _Canvas:
         )
 
 
-class Plotter:
-    def __init__(self, canvas: _Canvas, grid_spacing: int = 20):
+class Presenter:
+    def __init__(self, view: View, grid_spacing: int = 20):
         self._grid_spacing = grid_spacing
-        self._canvas = canvas
+        self._view = view
 
     def present(self, grid: game.GameState) -> list[SquareSpec]:
         width, height = grid.dimensions
@@ -60,7 +64,7 @@ class Plotter:
             for x in range(width)
             for y in range(height)
         ]
-        self._canvas.render(specs)
+        self._view.render(specs)
         return specs
 
     def _convert_to_spec(self, x, y, grid) -> SquareSpec:
@@ -72,12 +76,12 @@ class Plotter:
         return square_spec
 
 
-class PlotterBuilder:
+class PresenterBuilder:
     def __init__(self):
-        self._canvas = None
+        self._view = None
 
-    def build(self) -> Plotter:
-        return Plotter(self.canvas, self._grid_spacing)
+    def build(self) -> Presenter:
+        return Presenter(self.view, self._grid_spacing)
 
     def with_grid_spacing(self, grid_spacing: int):
         self._grid_spacing = grid_spacing
@@ -85,18 +89,18 @@ class PlotterBuilder:
     def with_dimenstions(self, dimensions: tuple[int, int]):
         self._dimensions = dimensions
 
-    def with_canvas(self, canvas: _Canvas):
-        self._canvas = canvas
+    def with_view(self, view: View):
+        self._view = view
 
     @property
-    def canvas(self) -> _Canvas:
-        if self._canvas:
-            return self._canvas
+    def view(self) -> View:
+        if self._view:
+            return self._view
         else:
             width = self._dimensions[0] * self._grid_spacing
             height = self._dimensions[1] * self._grid_spacing
             screen = pygame.display.set_mode((width, height))
-            cv = _Canvas(screen, height)
+            cv = _PygameView(screen, height)
             return cv
 
 
@@ -118,7 +122,7 @@ if __name__ == "__main__":
     total_y = 400
     specs = _build_specs(n=15)
     screen = pygame.display.set_mode((total_x, total_y))
-    cv = _Canvas(screen, total_y)
+    cv = _PygameView(screen, total_y)
     cv.render(specs)
 
     _hang_until_quit_event()

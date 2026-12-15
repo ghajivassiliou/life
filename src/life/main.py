@@ -50,8 +50,8 @@ def _build_controller(pattern: Iterable[game.Coordinates], n_ticks) -> DummyCont
     return DummyController(result)
 
 
-def _build_plotter(dimensions, grid_spacing):
-    builder = pygame_plotter.PlotterBuilder()
+def _build_presenter(dimensions, grid_spacing):
+    builder = pygame_plotter.PresenterBuilder()
     builder.with_dimenstions(dimensions)
     builder.with_grid_spacing(grid_spacing)
     return builder.build()
@@ -61,7 +61,7 @@ def main():
 
     width = 40
     height = 20
-    plotter = _build_plotter(dimensions=(width, height), grid_spacing=20)
+    presenter = _build_presenter(dimensions=(width, height), grid_spacing=20)
     use_case = game.build_game((width + 2, height + 2))
     glider_coordinates = (
         game.Coordinates(*c)
@@ -78,7 +78,7 @@ def main():
     for command in controller.get():
         use_case.handle(command)
         updated_grid = use_case.get_state()
-        plotter.present(updated_grid)
+        presenter.present(updated_grid)
 
     pygame.quit()
 
