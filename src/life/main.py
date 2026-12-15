@@ -4,7 +4,7 @@ from typing import NamedTuple
 
 import pygame
 
-from life.adapters import pygame_plotter
+from life.adapters import desktop
 from life.core import game
 
 
@@ -51,7 +51,7 @@ def _build_controller(pattern: Iterable[game.Coordinates], n_ticks) -> DummyCont
 
 
 def _build_presenter(dimensions, grid_spacing):
-    builder = pygame_plotter.PresenterBuilder()
+    builder = desktop.PresenterBuilder()
     builder.with_dimenstions(dimensions)
     builder.with_grid_spacing(grid_spacing)
     return builder.build()
