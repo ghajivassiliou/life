@@ -20,43 +20,32 @@ class _Canvas:
 
     def __init__(
         self,
-        width: int,
-        height: int,
+        screen,
+        height,
         background_colour: Colour = (0, 0, 0),
         rect_colour: Colour = (200, 100, 100),
     ):
-        self._width = width
+        self._screen = screen
         self._height = height
         self._background = background_colour
         self._rect_colour = rect_colour
-        self._screen = None
-
-    def make(self):
-        self._screen = pygame.display.set_mode((self._width, self._height))
-        self._screen.fill(self._background)
 
     def render(self, model: Iterable[SquareSpec]):
         for spec in model:
-            self.draw_square(spec)
+            self._draw_square(spec)
+        pygame.display.flip()
 
-    def draw_square(self, square_spec: SquareSpec):
+    def _draw_square(self, square_spec: SquareSpec):
         colour = self._rect_colour if square_spec.visible else self._background
-        self._draw_square(square_spec, colour)
-
-    def _draw_square(self, square_spec: SquareSpec, colour: Colour):
         transformed_y = (
             self._height - square_spec.y - square_spec.a
         )  # so that origin is on the bottom left of the screen and
         #  the square coordinates point to the bottom left of the square
-        assert self._screen is not None, "Screen cannot be None at this stage"
         pygame.draw.rect(
             self._screen,
             colour,
             [square_spec.x, transformed_y, square_spec.a, square_spec.a],
         )
-
-    def update(self):
-        pygame.display.flip()
 
 
 class Plotter:
@@ -72,7 +61,6 @@ class Plotter:
             for y in range(height)
         ]
         self._canvas.render(specs)
-        self._canvas.update()
         return specs
 
     def _convert_to_spec(self, x, y, grid) -> SquareSpec:
@@ -107,8 +95,8 @@ class PlotterBuilder:
         else:
             width = self._dimensions[0] * self._grid_spacing
             height = self._dimensions[1] * self._grid_spacing
-            cv = _Canvas(width, height)
-            cv.make()
+            screen = pygame.display.set_mode((width, height))
+            cv = _Canvas(screen, height)
             return cv
 
 
@@ -121,16 +109,17 @@ if __name__ == "__main__":
                 if event.type == pygame.QUIT:
                     running = False
 
-    def _draw_n_squares(n):
+    def _build_specs(n):
         a = 20
-        for i in range(n):
-            cv.draw_square(SquareSpec(i * a, i * a, a, True))
+        specs = [SquareSpec(i * a, i * a, a, True) for i in range(n)]
+        return specs
 
     total_x = 800
     total_y = 400
-    cv = _Canvas(total_x, total_y)
-    cv.make()
-    _draw_n_squares(n=15)
-    cv.update()
+    specs = _build_specs(n=15)
+    screen = pygame.display.set_mode((total_x, total_y))
+    cv = _Canvas(screen, total_y)
+    cv.render(specs)
+
     _hang_until_quit_event()
     pygame.quit()
