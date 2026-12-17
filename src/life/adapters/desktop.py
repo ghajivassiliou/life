@@ -1,3 +1,4 @@
+import copy
 import dataclasses
 from collections.abc import Iterable
 from typing import NamedTuple, Protocol
@@ -125,6 +126,11 @@ class PresenterBuilder:
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
+class UIState:
+    ticking: bool = True
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
 class Click:
     x: int  # screen pixels, as pygame reports them
     y: int
@@ -135,7 +141,12 @@ class TimeElapsed:
     pass
 
 
-InputEvent = Click | TimeElapsed
+@dataclasses.dataclass(frozen=True, slots=True)
+class Spacebar:
+    pass
+
+
+InputEvent = Click | TimeElapsed | Spacebar
 
 
 class EventSource(Protocol):
@@ -144,8 +155,8 @@ class EventSource(Protocol):
 
 class PygameEventSource:
     """
-    Left clicks from the pygame window, plus a TimeElapsed every interval_ms,
-    until the window is closed.
+    Left clicks and space bar presses from the pygame window, plus a TimeElapsed
+    every interval_ms, until the window is closed.
     """
 
     def __init__(self, interval_ms: int):
@@ -161,6 +172,8 @@ class PygameEventSource:
                     return
                 if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                     yield Click(*event.pos)
+                elif event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE:
+                    yield Spacebar()
                 elif event.type == self._timer_event:
                     yield TimeElapsed()
         finally:
@@ -170,7 +183,9 @@ class PygameEventSource:
 class EventHandler(Protocol):
     def can_handle(self, event: InputEvent) -> bool: ...
 
-    def handle(self, event: InputEvent) -> game.Command: ...
+    def handle(
+        self, state: UIState, event: InputEvent
+    ) -> tuple[UIState, game.Command]: ...
 
 
 class ClickHandler:
@@ -181,35 +196,55 @@ class ClickHandler:
     def can_handle(self, event: InputEvent):
         return isinstance(event, Click)
 
-    def handle(self, click: Click) -> game.ToggleCell:
+    def handle(self, state: UIState, click: Click) -> tuple[UIState, game.ToggleCell]:
         x, y = self._transformer.to_world(click.x, click.y, 1)
         x_coordinate = x // self._square_side
         y_coordinate = y // self._square_side
-        return game.ToggleCell(game.Coordinates(x_coordinate, y_coordinate))
+        return state, game.ToggleCell(game.Coordinates(x_coordinate, y_coordinate))
 
 
 class TimeElapsedHandler:
     def can_handle(self, event: InputEvent) -> bool:
         return isinstance(event, TimeElapsed)
 
-    def handle(self, event: InputEvent) -> game.Tick:
-        return game.Tick()
+    def handle(
+        self, state: UIState, event: InputEvent
+    ) -> tuple[UIState, game.Tick | None]:
+        result = game.Tick() if state.ticking else None
+        return state, result
+
+
+class SpacebarHandler:
+    def can_handle(self, event: InputEvent) -> bool:
+        return isinstance(event, Spacebar)
+
+    def handle(self, state: UIState, event: InputEvent) -> tuple[UIState, None]:
+        new_state = copy.deepcopy(state)
+        new_state = UIState(ticking=not state.ticking)
+        return new_state, None
 
 
 class Controller:
-    def __init__(self, event_source, handlers):
+    def __init__(self, event_source, handlers, state: UIState):
         self._event_source = event_source
         self._handlers = handlers
+        self._state = state
 
     def get(self) -> Iterable[game.Command]:
         for event in self._event_source.events():
             for handler in self._handlers:
                 if handler.can_handle(event):
-                    yield handler.handle(event)
+                    self._state, command = handler.handle(self._state, event)
+                    if command:
+                        yield command
 
 
 class ControllerBuilder:
     def build(self, screen_height, square_side, event_source):
         transformer = CoordinateTranformer(screen_height)
-        handlers = (ClickHandler(transformer, square_side), TimeElapsedHandler())
-        return Controller(event_source, handlers)
+        handlers = (
+            ClickHandler(transformer, square_side),
+            SpacebarHandler(),
+            TimeElapsedHandler(),
+        )
+        return Controller(event_source, handlers, UIState())

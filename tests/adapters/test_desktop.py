@@ -50,7 +50,12 @@ class TestCoordinateTranformer:
 class TestController:
     @pytest.fixture
     def provided(self):
-        return (desktop.Click(1, 1), desktop.TimeElapsed())
+        return (
+            desktop.Click(1, 1),
+            desktop.TimeElapsed(),
+            desktop.Spacebar(),
+            desktop.TimeElapsed(),
+        )
 
     @pytest.fixture
     def expected(self):
@@ -71,6 +76,5 @@ class TestController:
         )
 
     def test_get(self, controller, expected):
-
         observed = tuple(controller.get())
         assert observed == expected
