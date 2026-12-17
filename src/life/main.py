@@ -21,9 +21,9 @@ def _build_controller(settings: desktop.DisplaySettings, interval_ms: int):
 
 def main():
 
-    width = 40
-    height = 20
-    grid_spacing = 20
+    width = 100
+    height = 50
+    grid_spacing = 10
     interval_ms = 500
     display_settings = desktop.DisplaySettings(
         width * grid_spacing, height * grid_spacing, grid_spacing
@@ -33,7 +33,7 @@ def main():
         display_settings.width, display_settings.height
     ) as screen:
         presenter = _build_presenter(screen, display_settings)
-        use_case = game.build_game((width + 2, height + 2))
+        use_case = game.build_game((width, height))
         controller = _build_controller(display_settings, interval_ms)
 
         for command in controller.get():
