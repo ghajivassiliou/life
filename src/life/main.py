@@ -11,9 +11,10 @@ def _build_presenter(screen: pygame.Surface, settings: desktop.DisplaySettings):
     return builder.build()
 
 
-def _build_controller(settings: desktop.DisplaySettings):
+def _build_controller(settings: desktop.DisplaySettings, interval_ms: int):
     controller_builder = desktop.ControllerBuilder()
     controller_builder.with_display_settings(settings)
+    controller_builder.with_event_source(desktop.PygameEventSource(interval_ms))
     result = controller_builder.build()
     return result
 
@@ -23,6 +24,7 @@ def main():
     width = 40
     height = 20
     grid_spacing = 20
+    interval_ms = 500
     display_settings = desktop.DisplaySettings(
         width * grid_spacing, height * grid_spacing, grid_spacing
     )
@@ -32,7 +34,7 @@ def main():
     ) as screen:
         presenter = _build_presenter(screen, display_settings)
         use_case = game.build_game((width + 2, height + 2))
-        controller = _build_controller(display_settings)
+        controller = _build_controller(display_settings, interval_ms)
 
         for command in controller.get():
             use_case.handle(command)

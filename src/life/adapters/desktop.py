@@ -277,5 +277,5 @@ class ControllerBuilder:
     @property
     def event_source(self) -> EventSource:
         if not self._event_source:
-            self._event_source = PygameEventSource(1000)
+            raise ValueError("Event source not provided")
         return self._event_source
