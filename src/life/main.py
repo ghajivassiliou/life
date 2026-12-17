@@ -4,19 +4,15 @@ from life.adapters import desktop
 from life.core import game
 
 
-def _build_presenter(dimensions, grid_spacing):
+def _build_presenter(settings: desktop.DisplaySettings):
     builder = desktop.PresenterBuilder()
-    builder.with_dimenstions(dimensions)
-    builder.with_grid_spacing(grid_spacing)
+    builder.with_display_sessings(settings)
     return builder.build()
 
 
-def _build_controller(dimensions, grid_spacing):
-    display_settings = desktop.DisplaySettings(
-        dimensions[0] * grid_spacing, dimensions[1] * grid_spacing, grid_spacing
-    )
+def _build_controller(settings: desktop.DisplaySettings):
     controller_builder = desktop.ControllerBuilder()
-    controller_builder.with_display_settings(display_settings)
+    controller_builder.with_display_settings(settings)
     result = controller_builder.build()
     return result
 
@@ -26,10 +22,13 @@ def main():
     width = 40
     height = 20
     grid_spacing = 20
+    display_settings = desktop.DisplaySettings(
+        width * grid_spacing, height * grid_spacing, grid_spacing
+    )
 
-    presenter = _build_presenter(dimensions=(width, height), grid_spacing=grid_spacing)
+    presenter = _build_presenter(display_settings)
     use_case = game.build_game((width + 2, height + 2))
-    controller = _build_controller((width, height), grid_spacing)
+    controller = _build_controller(display_settings)
 
     for command in controller.get():
         use_case.handle(command)

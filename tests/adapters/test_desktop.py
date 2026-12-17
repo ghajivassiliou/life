@@ -8,18 +8,28 @@ from life.core import game
 
 class TestPresenter:
     @pytest.fixture
-    def game_state(self):
-        return game.GameState(frozenset({game.Coordinates(0, 0)}), (2, 2))
+    def dimensions(self):
+        return (2, 2)
+
+    @pytest.fixture
+    def game_state(self, dimensions):
+        return game.GameState(frozenset({game.Coordinates(0, 0)}), dimensions)
+
+    @pytest.fixture
+    def display_settings(self, dimensions):
+        grid_spacing = 10
+        return desktop.DisplaySettings(
+            dimensions[0] * grid_spacing, dimensions[1] * grid_spacing, grid_spacing
+        )
 
     @pytest.fixture
     def view(self):
         return mock.create_autospec(desktop.View, instance=True)
 
     @pytest.fixture
-    def plotter(self, game_state, view):
+    def plotter(self, display_settings, view):
         builder = desktop.PresenterBuilder()
-        builder.with_dimenstions(game_state.dimensions)
-        builder.with_grid_spacing(10)
+        builder.with_display_sessings(display_settings)
         builder.with_view(view)
         return builder.build()
 

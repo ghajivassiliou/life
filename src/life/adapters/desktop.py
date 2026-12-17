@@ -106,15 +106,13 @@ class Presenter:
 class PresenterBuilder:
     def __init__(self):
         self._view = None
+        self._settings = DisplaySettings()
 
     def build(self) -> Presenter:
-        return Presenter(self.view, self._grid_spacing)
+        return Presenter(self.view, self._settings.square_length)
 
-    def with_grid_spacing(self, grid_spacing: int):
-        self._grid_spacing = grid_spacing
-
-    def with_dimenstions(self, dimensions: tuple[int, int]):
-        self._dimensions = dimensions
+    def with_display_sessings(self, settings: DisplaySettings):
+        self._settings = settings
 
     def with_view(self, view: View):
         self._view = view
@@ -124,10 +122,10 @@ class PresenterBuilder:
         if self._view:
             return self._view
         else:
-            width = self._dimensions[0] * self._grid_spacing
-            height = self._dimensions[1] * self._grid_spacing
-            screen = pygame.display.set_mode((width, height))
-            transformer = CoordinateTranformer(height)
+            screen = pygame.display.set_mode(
+                (self._settings.width, self._settings.height)
+            )
+            transformer = CoordinateTranformer(self._settings.height)
             cv = _PygameView(screen, transformer)
             return cv
 
