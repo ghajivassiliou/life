@@ -50,18 +50,11 @@ class TestCoordinateTranformer:
 class TestController:
     @pytest.fixture
     def provided(self):
-        return (desktop.Click(1, 1),)
+        return (desktop.Click(1, 1), desktop.TimeElapsed())
 
     @pytest.fixture
     def expected(self):
-        return (game.ToggleCell(game.Coordinates(0, 9)),)
-
-    @pytest.fixture
-    def handler(self):
-        screen_height = 100
-        square_side = 10
-        transformer = desktop.CoordinateTranformer(screen_height)
-        return desktop.ClickHandler(transformer, square_side)
+        return (game.ToggleCell(game.Coordinates(0, 9)), game.Tick())
 
     @pytest.fixture
     def event_source(self, provided):
@@ -70,8 +63,12 @@ class TestController:
         return result
 
     @pytest.fixture
-    def controller(self, handler, event_source):
-        return desktop.Controller(event_source, handler)
+    def controller(self, event_source):
+        screen_height = 100
+        square_side = 10
+        return desktop.ControllerBuilder().build(
+            screen_height, square_side, event_source
+        )
 
     def test_get(self, controller, expected):
 

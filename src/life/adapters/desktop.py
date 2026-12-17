@@ -130,7 +130,12 @@ class Click:
     y: int
 
 
-InputEvent = Click
+@dataclasses.dataclass(frozen=True, slots=True)
+class TimeElapsed:
+    pass
+
+
+InputEvent = Click | TimeElapsed
 
 
 class EventSource(Protocol):
@@ -138,21 +143,43 @@ class EventSource(Protocol):
 
 
 class PygameEventSource:
-    """Left clicks from the pygame window, until the window is closed."""
+    """
+    Left clicks from the pygame window, plus a TimeElapsed every interval_ms,
+    until the window is closed.
+    """
+
+    def __init__(self, interval_ms: int):
+        self._interval_ms = interval_ms
+        self._timer_event = pygame.event.custom_type()
 
     def events(self) -> Iterable[InputEvent]:
-        while True:
-            event = pygame.event.wait()
-            if event.type == pygame.QUIT:
-                return
-            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-                yield Click(*event.pos)
+        pygame.time.set_timer(self._timer_event, self._interval_ms)
+        try:
+            while True:
+                event = pygame.event.wait()
+                if event.type == pygame.QUIT:
+                    return
+                if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                    yield Click(*event.pos)
+                elif event.type == self._timer_event:
+                    yield TimeElapsed()
+        finally:
+            pygame.time.set_timer(self._timer_event, 0)  # 0 stops the timer
+
+
+class EventHandler(Protocol):
+    def can_handle(self, event: InputEvent) -> bool: ...
+
+    def handle(self, event: InputEvent) -> game.Command: ...
 
 
 class ClickHandler:
     def __init__(self, transformer: CoordinateTranformer, square_side):
         self._transformer = transformer
         self._square_side = square_side
+
+    def can_handle(self, event: InputEvent):
+        return isinstance(event, Click)
 
     def handle(self, click: Click) -> game.ToggleCell:
         x, y = self._transformer.to_world(click.x, click.y, 1)
@@ -161,11 +188,28 @@ class ClickHandler:
         return game.ToggleCell(game.Coordinates(x_coordinate, y_coordinate))
 
 
+class TimeElapsedHandler:
+    def can_handle(self, event: InputEvent) -> bool:
+        return isinstance(event, TimeElapsed)
+
+    def handle(self, event: InputEvent) -> game.Tick:
+        return game.Tick()
+
+
 class Controller:
-    def __init__(self, event_source, handler):
+    def __init__(self, event_source, handlers):
         self._event_source = event_source
-        self._handler = handler
+        self._handlers = handlers
 
     def get(self) -> Iterable[game.Command]:
         for event in self._event_source.events():
-            yield self._handler.handle(event)
+            for handler in self._handlers:
+                if handler.can_handle(event):
+                    yield handler.handle(event)
+
+
+class ControllerBuilder:
+    def build(self, screen_height, square_side, event_source):
+        transformer = CoordinateTranformer(screen_height)
+        handlers = (ClickHandler(transformer, square_side), TimeElapsedHandler())
+        return Controller(event_source, handlers)
