@@ -69,11 +69,13 @@ class TestController:
 
     @pytest.fixture
     def controller(self, event_source):
-        screen_height = 100
-        square_side = 10
-        return desktop.ControllerBuilder().build(
-            screen_height, square_side, event_source
+        builder = desktop.ControllerBuilder()
+        builder.with_display_settings(
+            desktop.DisplaySettings(height=100, square_length=10)
         )
+        builder.with_event_source(event_source)
+        result = builder.build()
+        return result
 
     def test_get(self, controller, expected):
         observed = tuple(controller.get())

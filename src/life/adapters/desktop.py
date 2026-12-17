@@ -10,6 +10,13 @@ from life.core import game
 Colour = tuple[int, int, int]
 
 
+@dataclasses.dataclass(frozen=True, slots=True)
+class DisplaySettings:
+    width: int = 400  # pixels
+    height: int = 200  # pixels
+    square_length: int = 20  # pixels
+
+
 class SquareSpec(NamedTuple):
     x: int
     y: int
@@ -240,11 +247,27 @@ class Controller:
 
 
 class ControllerBuilder:
-    def build(self, screen_height, square_side, event_source):
-        transformer = CoordinateTranformer(screen_height)
+    def __init__(self):
+        self._settings: DisplaySettings = DisplaySettings()
+        self._event_source: EventSource | None = None
+
+    def build(self):
+        transformer = CoordinateTranformer(self._settings.height)
         handlers = (
-            ClickHandler(transformer, square_side),
+            ClickHandler(transformer, self._settings.square_length),
             SpacebarHandler(),
             TimeElapsedHandler(),
         )
-        return Controller(event_source, handlers, UIState())
+        return Controller(self.event_source, handlers, UIState())
+
+    def with_display_settings(self, settings: DisplaySettings):
+        self._settings = settings
+
+    def with_event_source(self, source: EventSource):
+        self._event_source = source
+
+    @property
+    def event_source(self) -> EventSource:
+        if not self._event_source:
+            self._event_source = PygameEventSource(1000)
+        return self._event_source
