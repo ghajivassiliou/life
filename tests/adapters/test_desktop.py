@@ -45,3 +45,35 @@ class TestCoordinateTranformer:
 
         assert transformer.to_screen(*world, side) == screen
         assert transformer.to_world(*screen, side) == world
+
+
+class TestController:
+    @pytest.fixture
+    def provided(self):
+        return (desktop.Click(1, 1),)
+
+    @pytest.fixture
+    def expected(self):
+        return (game.ToggleCell(game.Coordinates(0, 9)),)
+
+    @pytest.fixture
+    def handler(self):
+        screen_height = 100
+        square_side = 10
+        transformer = desktop.CoordinateTranformer(screen_height)
+        return desktop.ClickHandler(transformer, square_side)
+
+    @pytest.fixture
+    def event_source(self, provided):
+        result = mock.create_autospec(desktop.EventSource)
+        result.events = lambda: provided
+        return result
+
+    @pytest.fixture
+    def controller(self, handler, event_source):
+        return desktop.Controller(event_source, handler)
+
+    def test_get(self, controller, expected):
+
+        observed = tuple(controller.get())
+        assert observed == expected

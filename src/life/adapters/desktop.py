@@ -1,3 +1,4 @@
+import dataclasses
 from collections.abc import Iterable
 from typing import NamedTuple, Protocol
 
@@ -121,3 +122,50 @@ class PresenterBuilder:
             transformer = CoordinateTranformer(height)
             cv = _PygameView(screen, transformer)
             return cv
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class Click:
+    x: int  # screen pixels, as pygame reports them
+    y: int
+
+
+InputEvent = Click
+
+
+class EventSource(Protocol):
+    def events(self) -> Iterable[InputEvent]: ...
+
+
+class PygameEventSource:
+    """Left clicks from the pygame window, until the window is closed."""
+
+    def events(self) -> Iterable[InputEvent]:
+        while True:
+            event = pygame.event.wait()
+            if event.type == pygame.QUIT:
+                return
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                yield Click(*event.pos)
+
+
+class ClickHandler:
+    def __init__(self, transformer: CoordinateTranformer, square_side):
+        self._transformer = transformer
+        self._square_side = square_side
+
+    def handle(self, click: Click) -> game.ToggleCell:
+        x, y = self._transformer.to_world(click.x, click.y, 1)
+        x_coordinate = x // self._square_side
+        y_coordinate = y // self._square_side
+        return game.ToggleCell(game.Coordinates(x_coordinate, y_coordinate))
+
+
+class Controller:
+    def __init__(self, event_source, handler):
+        self._event_source = event_source
+        self._handler = handler
+
+    def get(self) -> Iterable[game.Command]:
+        for event in self._event_source.events():
+            yield self._handler.handle(event)
