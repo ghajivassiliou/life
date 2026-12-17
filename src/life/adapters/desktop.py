@@ -1,6 +1,7 @@
+import contextlib
 import copy
 import dataclasses
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from typing import NamedTuple, Protocol
 
 import pygame
@@ -47,6 +48,15 @@ class CoordinateTranformer:
     def to_world(self, x, y, a) -> tuple[int, int]:
         transformed_y = self._height - y - a
         return x, transformed_y
+
+
+@contextlib.contextmanager
+def pygame_screen(width: int, height: int) -> Iterator[pygame.Surface]:
+    screen = pygame.display.set_mode((width, height))
+    try:
+        yield screen
+    finally:
+        pygame.quit()
 
 
 class _PygameView:
@@ -117,16 +127,16 @@ class PresenterBuilder:
     def with_view(self, view: View):
         self._view = view
 
+    def with_screen(self, screen: pygame.Surface):
+        self._screen = screen
+
     @property
     def view(self) -> View:
         if self._view:
             return self._view
         else:
-            screen = pygame.display.set_mode(
-                (self._settings.width, self._settings.height)
-            )
             transformer = CoordinateTranformer(self._settings.height)
-            cv = _PygameView(screen, transformer)
+            cv = _PygameView(self._screen, transformer)
             return cv
 
 
