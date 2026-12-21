@@ -11,12 +11,32 @@ def _build_presenter(screen: pygame.Surface, settings: desktop.DisplaySettings):
     return builder.build()
 
 
-def _build_controller(settings: desktop.DisplaySettings, interval_ms: int):
+def _build_controller(
+    settings: desktop.DisplaySettings,
+    interval_ms: int,
+    scripted: bool = True,
+):
     controller_builder = desktop.ControllerBuilder()
     controller_builder.with_display_settings(settings)
-    controller_builder.with_event_source(desktop.PygameEventSource(interval_ms))
+    if scripted:
+        controller_builder.with_event_source(
+            desktop.ScriptedEventSource(
+                _glider_script(settings, 400), desktop.pygame_pause(interval_ms)
+            )
+        )
+    else:
+        controller_builder.with_event_source(desktop.PygameEventSource(interval_ms))
     result = controller_builder.build()
     return result
+
+
+def _glider_script(
+    settings: desktop.DisplaySettings, n_ticks: int
+) -> list[desktop.InputEvent]:
+    glider = [(3, 2), (4, 3), (2, 4), (3, 4), (4, 4)]
+    cells = [game.Coordinates(x, y) for x, y in glider]
+    clicks = [desktop.click_on_cell(cell, settings) for cell in cells]
+    return [*clicks, *[desktop.TimeElapsed()] * n_ticks]
 
 
 def main():

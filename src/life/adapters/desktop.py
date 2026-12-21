@@ -1,7 +1,7 @@
 import contextlib
 import copy
 import dataclasses
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from typing import NamedTuple, Protocol
 
 import pygame
@@ -193,6 +193,46 @@ class PygameEventSource:
                     yield TimeElapsed()
         finally:
             pygame.time.set_timer(self._timer_event, 0)  # 0 stops the timer
+
+
+class ScriptedEventSource:
+    """
+    Plays back a fixed list of input events, calling pause() after each one.
+    pause() returns False once the user wants to stop. After the script has
+    run, it keeps pausing until then, so the window stays open.
+    """
+
+    def __init__(self, script: Iterable[InputEvent], pause: Callable[[], bool]):
+        self._script = list(script)
+        self._pause = pause
+
+    def events(self) -> Iterator[InputEvent]:
+        for event in self._script:
+            yield event
+            if not self._pause():
+                return
+
+        while self._pause():
+            pass
+
+
+def pygame_pause(interval_ms: int) -> Callable[[], bool]:
+    """A pause for ScriptedEventSource: waits, then reports whether to go on."""
+
+    def pause() -> bool:
+        pygame.time.wait(interval_ms)
+        return not any(event.type == pygame.QUIT for event in pygame.event.get())
+
+    return pause
+
+
+def click_on_cell(cell: game.Coordinates, settings: DisplaySettings) -> Click:
+    """The Click a user would make in the middle of the given cell."""
+    side = settings.square_length
+    centre_x = cell.x * side + side // 2
+    centre_y = cell.y * side + side // 2
+    transformer = CoordinateTranformer(settings.height)
+    return Click(*transformer.to_screen(centre_x, centre_y, 1))
 
 
 class EventHandler(Protocol):

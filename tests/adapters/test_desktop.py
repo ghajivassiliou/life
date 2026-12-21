@@ -58,24 +58,39 @@ class TestCoordinateTranformer:
 
 
 class TestController:
-    @pytest.fixture
-    def provided(self):
-        return (
-            desktop.Click(1, 1),
-            desktop.TimeElapsed(),
-            desktop.Spacebar(),
-            desktop.TimeElapsed(),
-        )
+    TEST_CASES = (
+        {
+            "provided": (
+                desktop.Click(1, 1),
+                desktop.TimeElapsed(),
+                desktop.Spacebar(),
+                desktop.TimeElapsed(),
+            ),
+            "expected": (game.ToggleCell(game.Coordinates(0, 9)), game.Tick()),
+        },
+        {
+            "provided": (),
+            "expected": (),
+        },
+    )
+
+    @pytest.fixture(params=TEST_CASES)
+    def test_case(self, request):
+        return request.param
 
     @pytest.fixture
-    def expected(self):
-        return (game.ToggleCell(game.Coordinates(0, 9)), game.Tick())
+    def provided(self, test_case):
+        return test_case["provided"]
+
+    @pytest.fixture
+    def expected(self, test_case):
+        return test_case["expected"]
 
     @pytest.fixture
     def event_source(self, provided):
-        result = mock.create_autospec(desktop.EventSource)
-        result.events = lambda: provided
-        return result
+        # go on after every event, then stop once the script has run
+        pause = iter([True] * len(provided) + [False]).__next__
+        return desktop.ScriptedEventSource(provided, pause)
 
     @pytest.fixture
     def controller(self, event_source):
@@ -90,3 +105,47 @@ class TestController:
     def test_get(self, controller, expected):
         observed = tuple(controller.get())
         assert observed == expected
+
+
+class TestScriptedEventSource:
+    SCRIPT = (desktop.Click(1, 1), desktop.TimeElapsed(), desktop.Spacebar())
+    TEST_CASES = (
+        pytest.param(
+            {"pauses": (True, True, True, False), "expected": SCRIPT},
+            id="plays the whole script; keeps going until told to stop",
+        ),
+        pytest.param(
+            {"pauses": (True, False), "expected": SCRIPT[:2]},
+            id="stops part way through when told to",
+        ),
+    )
+
+    @pytest.fixture(params=TEST_CASES)
+    def test_case(self, request):
+        return request.param
+
+    @pytest.fixture
+    def source(self, test_case):
+        pause = iter(test_case["pauses"]).__next__
+        return desktop.ScriptedEventSource(self.SCRIPT, pause)
+
+    def test_events(self, source, test_case):
+        assert tuple(source.events()) == test_case["expected"]
+
+
+class TestClickOnCell:
+    @pytest.fixture
+    def settings(self):
+        return desktop.DisplaySettings(width=100, height=50, square_length=10)
+
+    @pytest.fixture
+    def handler(self, settings):
+        transformer = desktop.CoordinateTranformer(settings.height)
+        return desktop.ClickHandler(transformer, settings.square_length)
+
+    @pytest.mark.parametrize("cell", [(0, 0), (3, 2), (9, 4)])
+    def test_click_toggles_the_same_cell(self, cell, settings, handler):
+        coordinates = game.Coordinates(*cell)
+        click = desktop.click_on_cell(coordinates, settings)
+        _, command = handler.handle(desktop.UIState(), click)
+        assert command == game.ToggleCell(coordinates)
